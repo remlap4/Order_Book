@@ -28,7 +28,12 @@ target_include_directories(order_book PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/includ
 target_link_libraries(order_book PUBLIC order_book_options)
 set_target_properties(order_book PROPERTIES CXX_EXTENSIONS OFF)
 
-# This demo exercises field validation; replay support is not yet implemented.
+# Parsing and stream I/O stay outside the matching library.
+add_library(order_book_replay STATIC src/replay.cpp)
+target_link_libraries(order_book_replay PUBLIC order_book)
+set_target_properties(order_book_replay PROPERTIES CXX_EXTENSIONS OFF)
+
+# This demo exercises field validation; the replay CLI is not yet implemented.
 add_executable(order_book_demo apps/demo.cpp)
 target_link_libraries(order_book_demo PRIVATE order_book)
 set_target_properties(order_book_demo PROPERTIES CXX_EXTENSIONS OFF)
@@ -43,6 +48,10 @@ if(BUILD_TESTING)
     target_link_libraries(order_book_storage_tests PRIVATE order_book)
     set_target_properties(order_book_storage_tests PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME book_storage COMMAND order_book_storage_tests)
+    add_executable(order_book_replay_tests tests/replay_tests.cpp)
+    target_link_libraries(order_book_replay_tests PRIVATE order_book_replay)
+    set_target_properties(order_book_replay_tests PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME replay_parser COMMAND order_book_replay_tests)
     add_test(NAME demo_smoke COMMAND order_book_demo)
     set_tests_properties(demo_smoke PROPERTIES PASS_REGULAR_EXPRESSION "Input validation: valid")
 endif()

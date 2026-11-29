@@ -35,7 +35,10 @@ ctest --test-dir build/sanitize --output-on-failure
 
 There are no external C++ dependencies. The library target is `order_book`, the
 demo is `order_book_demo`; test executables are `order_book_tests` (field contract)
-and `order_book_storage_tests` (book behavior and storage).
+`order_book_storage_tests` (book behavior and storage), and
+`order_book_replay_tests` (text parsing and error boundaries).
+The `order_book_replay` library provides the [streaming parser](replay-format.md)
+separately from the matching core. All tests run through the same CTest commands.
 The benchmark harness is not yet implemented; no latency results are available.
 
 ## Repository-local compiler and editor setup

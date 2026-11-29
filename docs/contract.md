@@ -45,8 +45,10 @@ IDs may be reused after an order leaves the book.
 Every add checks capacity BEFORE matching. At full capacity, even an add that
 could fully execute is rejected. A replace does not require another live slot.
 These conservative limits simplify prevalidation; they are project policy.
-The future text parser must reject negative/overflowing unsigned inputs before
-conversion. Invalid syntax is a parser error, not an engine command.
+The [text parser](replay-format.md) rejects negative/overflowing unsigned inputs
+before conversion. Invalid syntax is a line-numbered parser error, not an engine
+command, and stops processing before that line executes. Representable fields
+outside engine limits produce normal rejections; processing continues.
 
 ## Validation and failure behavior
 

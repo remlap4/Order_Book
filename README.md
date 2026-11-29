@@ -30,6 +30,7 @@ Implemented:
 - Replacement with prevalidation, priority reset, and immediate matching
 - Order-ID lookup, best bid/ask, and depth snapshots
 - Explicit read-only storage invariant validation
+- Streaming text-command parser with line-numbered syntax errors
 
 Tests cover matching and multi-level sweeps on both sides, exact trade ordering,
 limit-price stopping, full-fill cleanup, residual resting and FIFO priority,
@@ -40,7 +41,9 @@ capacity and 10^18 aggregate limit, and event-sequence exhaustion. Engine tests
 check invariants at command boundaries (once after bulk capacity setup);
 deliberate storage inconsistencies test the checker itself.
 
-Replay and benchmarking are not yet implemented.
+Parser tests cover numeric syntax, line-numbered errors, stopping before malformed
+commands, and continued processing after engine rejections.
+The replay CLI, event/depth text output, and benchmarking are not yet implemented.
 No performance results are claimed yet.
 
 ## Design
@@ -62,3 +65,4 @@ failure behavior.
 
 - [Build and run instructions](docs/instructions.md)
 - [Engine contract](docs/contract.md)
+- [Text command format and parser API](docs/replay-format.md)
