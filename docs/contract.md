@@ -49,6 +49,9 @@ The [text parser](replay-format.md) rejects negative/overflowing unsigned inputs
 before conversion. Invalid syntax is a line-numbered parser error, not an engine
 command, and stops processing before that line executes. Representable fields
 outside engine limits produce normal rejections; processing continues.
+The `order_book_replay_cli` executable connects this parser to a fresh engine,
+emitting deterministic events and final depth as specified in the
+[replay output format](replay-format.md#cli-and-output).
 
 ## Validation and failure behavior
 

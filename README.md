@@ -31,6 +31,7 @@ Implemented:
 - Order-ID lookup, best bid/ask, and depth snapshots
 - Explicit read-only storage invariant validation
 - Streaming text-command parser with line-numbered syntax errors
+- File/stdin replay CLI with deterministic events and final depth
 
 Tests cover matching and multi-level sweeps on both sides, exact trade ordering,
 limit-price stopping, full-fill cleanup, residual resting and FIFO priority,
@@ -43,7 +44,9 @@ deliberate storage inconsistencies test the checker itself.
 
 Parser tests cover numeric syntax, line-numbered errors, stopping before malformed
 commands, and continued processing after engine rejections.
-The replay CLI, event/depth text output, and benchmarking are not yet implemented.
+CLI tests compare repeated file/stdin replays against checked-in expected output
+and verify empty input, malformed input, missing files, and usage errors.
+Benchmarking is not yet implemented.
 No performance results are claimed yet.
 
 ## Design
@@ -66,3 +69,18 @@ failure behavior.
 - [Build and run instructions](docs/instructions.md)
 - [Engine contract](docs/contract.md)
 - [Text command format and parser API](docs/replay-format.md)
+
+## Replay a sample
+
+After building with the `local-llvm` preset (see the build instructions):
+
+```sh
+./build/local-llvm/order_book_replay_cli data/replay.txt
+./build/local-llvm/order_book_replay_cli data/replay.txt > /tmp/order-book-replay.txt
+diff -u data/replay.expected.txt /tmp/order-book-replay.txt
+```
+
+The sample shows FIFO partial fills, replacement priority loss, and continued
+processing after a rejection. Its final book has four live orders: bids at 99
+(quantity 2) and 98 (quantity 6), asks at 100 (quantity 1) and 102 (quantity 4).
+See the [replay format](docs/replay-format.md) for output fields and error behavior.

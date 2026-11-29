@@ -2,8 +2,8 @@
 
 The `order_book_replay` library provides `order_book::replay::Reader` in
 `order_book/replay.hpp`. It reads commands incrementally from a borrowed
-`std::istream`; the stream must outlive the reader. A replay CLI and event/depth
-text formatting are not yet available.
+`std::istream`; the stream must outlive the reader. The `order_book_replay_cli`
+executable connects the reader to the engine and formats events and final depth.
 
 One command per physical line, with case-sensitive keywords:
 
@@ -60,3 +60,52 @@ length cap. Engine exceptions remain terminal as described in its contract.
 CTest's `replay_parser` test verifies command fields, numeric boundaries, syntax
 errors and line numbers, EOF/stream behavior, and engine rejection continuation
 with no execution of a malformed line or any following command.
+
+## CLI and output
+
+```sh
+./build/local-llvm/order_book_replay_cli data/replay.txt
+./build/local-llvm/order_book_replay_cli - < data/replay.txt
+```
+
+Exactly one argument is required: a file path, or `-` for standard input. Each
+run starts with an empty book and sequence 1. Standard output contains one line
+per event in engine order, using these space-separated fields:
+
+```text
+<sequence> ACCEPTED <ADD|CANCEL|REPLACE> <id>
+<sequence> REJECTED <ADD|CANCEL|REPLACE> <id> <reason>
+<sequence> TRADE <maker_id> <taker_id> <price> <quantity>
+```
+
+Reasons use the lowercase names in the engine contract. At clean EOF, output
+ends with a snapshot containing every occupied level (bounded by the engine's
+live-order limit):
+
+```text
+FINAL <live_order_count>
+BID <price> <total_remaining_quantity> <order_count>
+ASK <price> <total_remaining_quantity> <order_count>
+```
+
+All bid rows precede all ask rows; bids descend and asks ascend in price.
+An empty side emits `BID EMPTY` or `ASK EMPTY`. The first row for each nonempty
+side is its best price. Numbers are decimal integers without locale grouping;
+there are no timestamps, file paths, or timing measurements in standard output.
+Snapshots report aggregates, not individual IDs or FIFO queues, and are not a
+persistence/recovery format.
+
+Exit status is 0 for a complete replay, including engine rejections; 2 for wrong
+argument count; and 1 for file-open, parse, I/O, or engine exceptions. Diagnostics
+go to standard error. A syntax failure reports `error: line N: <reason>` and
+stops before that line executes. Previously emitted events remain visible, but
+no final snapshot is emitted after a parsing or engine failure. Output failures
+can leave truncated output; always check the exit status. There is no rollback
+or recovery after terminal errors. The CLI flushes output before reporting
+success; platform error-message details for I/O failures may vary.
+
+The checked-in [sample input](../data/replay.txt) produces exactly
+[the expected output](../data/replay.expected.txt). In particular, replacing ID 2
+moves it behind ID 4 at price 100, so taker 5 fills ID 4 before ID 2. Canceling
+unknown ID 999 emits a rejection, and later adds still execute. Repeated runs
+and file/stdin input yield identical output, verified by CTest's `replay_cli` test.

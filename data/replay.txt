@@ -1,0 +1,11 @@
+# FIFO partial fill, replacement priority reset, and recoverable rejection.
+ADD 1 SELL 100 5
+ADD 2 SELL 100 4
+ADD 3 BUY 101 7
+ADD 4 SELL 100 3
+REPLACE 2 100 2
+ADD 5 BUY 100 4
+CANCEL 999
+ADD 6 BUY 98 6
+ADD 7 BUY 99 2
+ADD 8 SELL 102 4

@@ -1,8 +1,8 @@
 # Build and Run Instructions
 
 Setup, build, test, and editor configuration for [Order Book](../README.md).
-Run commands from the repository root. The demo currently validates a sample
-command; it does not yet provide interactive matching or replay.
+Run commands from the repository root. The demo validates a sample command;
+`order_book_replay_cli` executes text commands from a file or standard input.
 
 ## Build and test on macOS
 
@@ -23,6 +23,7 @@ cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/debug --parallel
 ctest --test-dir build/debug --output-on-failure
 ./build/debug/order_book_demo
+./build/debug/order_book_replay_cli data/replay.txt
 ```
 
 For AddressSanitizer and UndefinedBehaviorSanitizer:
@@ -38,7 +39,9 @@ demo is `order_book_demo`; test executables are `order_book_tests` (field contra
 `order_book_storage_tests` (book behavior and storage), and
 `order_book_replay_tests` (text parsing and error boundaries).
 The `order_book_replay` library provides the [streaming parser](replay-format.md)
-separately from the matching core. All tests run through the same CTest commands.
+separately from the matching core. The `replay_cli` CTest case checks the actual
+executable against `data/replay.expected.txt`, including repeated and stdin runs
+and terminal error handling. All tests run through the same CTest commands.
 The benchmark harness is not yet implemented; no latency results are available.
 
 ## Repository-local compiler and editor setup
@@ -55,6 +58,8 @@ cmake --preset local-llvm
 cmake --build --preset local-llvm --parallel
 ctest --preset local-llvm
 ./build/local-llvm/order_book_demo
+./build/local-llvm/order_book_replay_cli data/replay.txt
+./build/local-llvm/order_book_replay_cli - < data/replay.txt
 ```
 
 Substitute `local-llvm-sanitize` for all three preset names to build/test with

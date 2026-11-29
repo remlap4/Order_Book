@@ -33,12 +33,21 @@ add_library(order_book_replay STATIC src/replay.cpp)
 target_link_libraries(order_book_replay PUBLIC order_book)
 set_target_properties(order_book_replay PROPERTIES CXX_EXTENSIONS OFF)
 
-# This demo exercises field validation; the replay CLI is not yet implemented.
+# Keep the small validation demo alongside the file/stdin replay executable.
 add_executable(order_book_demo apps/demo.cpp)
 target_link_libraries(order_book_demo PRIVATE order_book)
 set_target_properties(order_book_demo PROPERTIES CXX_EXTENSIONS OFF)
 
+add_executable(order_book_replay_cli apps/replay.cpp)
+target_link_libraries(order_book_replay_cli PRIVATE order_book_replay)
+set_target_properties(order_book_replay_cli PROPERTIES CXX_EXTENSIONS OFF)
+
 if(BUILD_TESTING)
+    add_test(NAME replay_cli COMMAND ${CMAKE_COMMAND}
+        -DCLI=$<TARGET_FILE:order_book_replay_cli>
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DBINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_cli.cmake)
     add_executable(order_book_tests tests/contract_tests.cpp)
     target_link_libraries(order_book_tests PRIVATE order_book)
     set_target_properties(order_book_tests PROPERTIES CXX_EXTENSIONS OFF)
