@@ -133,6 +133,23 @@ this is a logical consistency check, not recovery from arbitrary memory
 corruption. ASan/UBSan runs complement it with memory/undefined-behavior checks.
 FIFO arrival semantics are verified separately through exact trade sequences.
 
+## Independent reference verification
+
+The test-only `tests/reference_book.hpp` model owns a flat arrival-ordered vector.
+It scans for IDs and the best eligible maker on every fill, retaining the first
+maker on price ties. It independently validates commands and rebuilds depth from
+orders instead of sharing engine validation, storage, or matching helpers.
+This deliberately slow oracle is intended for small correctness workloads.
+
+The `reference_model` CTest compares hand-written add, sweep, partial-fill,
+cancel, replace, rejection, numeric-boundary, and ID-reuse scenarios on both sides.
+After each command it checks every event field and sequence, canonical individual
+orders (side, price, FIFO position, ID, remaining quantity), full and bounded
+depth, best levels, live count, and engine invariants. Literal worked-example
+outcomes also anchor the model independently. Randomized comparison is not yet
+implemented; capacity and sequence-exhaustion boundary coverage remains in the
+engine tests rather than these small reference scenarios.
+
 ## Worked examples (specification, not executable replay syntax)
 
 Each example starts with an empty book and sequence 1. Abbreviated `A`, `T`, and

@@ -46,6 +46,10 @@ Parser tests cover numeric syntax, line-numbered errors, stopping before malform
 commands, and continued processing after engine rejections.
 CLI tests compare repeated file/stdin replays against checked-in expected output
 and verify empty input, malformed input, missing files, and usage errors.
+A test-only reference model uses an arrival-ordered vector and full scans, with
+independent validation and matching. Hand-written scenarios compare exact events,
+per-order quantities and FIFO state, depth, best prices, and live counts after
+each command. Randomized differential testing is not yet implemented.
 Benchmarking is not yet implemented.
 No performance results are claimed yet.
 
