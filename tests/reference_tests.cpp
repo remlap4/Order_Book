@@ -1,7 +1,11 @@
 #include "reference_book.hpp"
 #include "order_book_impl.hpp"
 
+#include <array>
+#include <charconv>
 #include <iostream>
+#include <random>
+#include <string_view>
 #include <string>
 #include <tuple>
 
@@ -157,10 +161,127 @@ void handwritten_scenarios() {
         Add{2, Side::buy, 1, 1}, Cancel{2}});
     scenario("empty", {});
 }
+// Use the standardized engine directly: modulo mapping is intentionally simple
+// and reproducible across standard libraries (no distribution implementation).
+// A small ID pool bounds oracle cost and naturally exercises reuse/duplicates.
+Command generate(std::mt19937_64& random, const test::ReferenceBook& reference,
+                 std::size_t index) {
+    const auto pick = [&](std::uint64_t bound) { return random() % bound; };
+    const auto state = reference.state();
+    const Add* live = state.empty() ? nullptr : &state[static_cast<std::size_t>(pick(state.size()))];
+    OrderId id = 1 + pick(256);
+    const auto operation = pick(100);
+    if (live && pick(100) < (operation < 55 ? 15U : 80U)) id = live->id;
+    const auto side = pick(2) == 0 ? Side::buy : Side::sell;
+    Price price = 95 + static_cast<Price>(pick(11));
+    Quantity quantity = 1 + pick(30);
+    // Alternate accumulation and crossing phases to maintain queues as well as
+    // exercise sweeps, rather than allowing every small order to immediately fill.
+    if ((index / 250) % 2 == 0) {
+        price = side == Side::buy ? 95 + static_cast<Price>(pick(5))
+                                  : 101 + static_cast<Price>(pick(5));
+    } else if (pick(5) == 0) {
+        price = side == Side::buy ? 110 : 90;
+        quantity = 200;
+    }
+    if (operation >= 75 && live && id == live->id && pick(4) == 0) {
+        price = live->price;
+        quantity = pick(2) == 0 ? live->quantity : std::max(Quantity{1}, live->quantity / 2);
+    }
+    auto submitted_side = side;
+    // Include representable invalid fields, combined errors, and valid extremes.
+    // Capacity and sequence exhaustion require separate dedicated boundary tests.
+    switch (pick(40)) {
+    case 0: id = 0; break;
+    case 1: submitted_side = static_cast<Side>(255); break;
+    case 2: price = 0; break;
+    case 3: price = -1; break;
+    case 4: price = max_price + 1; break;
+    case 5: quantity = 0; break;
+    case 6: quantity = max_quantity + 1; break;
+    case 7: quantity = std::numeric_limits<Quantity>::max(); break;
+    case 8: price = std::numeric_limits<Price>::min(); break;
+    case 9: price = std::numeric_limits<Price>::max(); break;
+    case 10: id = std::numeric_limits<OrderId>::max(); break;
+    case 11: price = max_price; quantity = max_quantity; break;
+    case 12: id = 0; price = 0; quantity = 0; break;
+    default: break;
+    }
+    if (operation < 55) return Add{id, submitted_side, price, quantity};
+    if (operation < 75) return Cancel{id};
+    return Replace{id, price, quantity};
+}
+
+// C++ initializers preserve invalid enum values that the text replay grammar
+// deliberately cannot express. The prefix can be pasted into scenario().
+void print_command(std::ostream& output, const Command& command) {
+    std::visit([&](const auto& value) {
+        using T = std::decay_t<decltype(value)>;
+        if constexpr (std::is_same_v<T, Add>)
+            output << "Add{" << value.id << "ULL, static_cast<Side>("
+                   << static_cast<unsigned>(value.side) << "), ";
+        else if constexpr (std::is_same_v<T, Replace>) output << "Replace{" << value.id << "ULL, ";
+        else output << "Cancel{" << value.id << "ULL";
+        if constexpr (!std::is_same_v<T, Cancel>) {
+            // The magnitude of INT64_MIN is not a signed decimal C++ literal.
+            if (value.price == std::numeric_limits<Price>::min())
+                output << "std::numeric_limits<Price>::min()";
+            else output << value.price << "LL";
+            output << ", " << value.quantity << "ULL";
+        }
+        output << "},\n";
+    }, command);
+}
+
+void randomized(std::uint64_t seed) {
+    std::mt19937_64 random(seed);
+    OrderBook book;
+    test::ReferenceBook reference;
+    std::vector<Command> prefix;
+    constexpr std::size_t count = 5000;
+    prefix.reserve(count);
+    try {
+        compare_state(book, reference);
+        for (std::size_t i = 0; i < count; ++i) {
+            prefix.push_back(generate(random, reference, i));
+            const auto expected = reference.process(prefix.back());
+            compare(book.process(prefix.back()), expected, "event mismatch");
+            book.validate_invariants();
+            compare_state(book, reference);
+        }
+    } catch (const std::exception& error) {
+        // Every earlier prefix passed all checks. This is the shortest failing
+        // prefix of this stream, not a globally minimized command subsequence.
+        std::cerr << "Differential seed=" << seed << " command=" << prefix.size()
+                  << ": " << error.what() << "\n"
+                  << "Reproduce: order_book_reference_tests --randomized " << seed
+                  << "\nShortest checked failing prefix (C++ Command initializers):\n";
+        for (const auto& command : prefix) print_command(std::cerr, command);
+        throw;
+    }
+    std::cout << "Differential seed=" << seed << ": " << count << " commands passed\n";
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        if (argc > 1) {
+            require(std::string_view(argv[1]) == "--randomized" && argc <= 3,
+                    "Usage: order_book_reference_tests [--randomized [seed]]");
+            if (argc == 3) {
+                const std::string_view text(argv[2]);
+                std::uint64_t seed = 0;
+                const auto parsed = std::from_chars(text.data(), text.data() + text.size(), seed);
+                require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size(),
+                        "Seed must be an unsigned decimal integer");
+                randomized(seed);
+            } else {
+                for (const auto seed : std::array<std::uint64_t, 8>{0, 1, 7, 42, 2026, 65537,
+                         0xdeadbeefULL, std::numeric_limits<std::uint64_t>::max()}) randomized(seed);
+            }
+            return 0;
+        }
         contract_examples();
         handwritten_scenarios();
         std::cout << "Reference model scenarios passed\n";

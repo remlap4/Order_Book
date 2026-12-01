@@ -146,9 +146,20 @@ cancel, replace, rejection, numeric-boundary, and ID-reuse scenarios on both sid
 After each command it checks every event field and sequence, canonical individual
 orders (side, price, FIFO position, ID, remaining quantity), full and bounded
 depth, best levels, live count, and engine invariants. Literal worked-example
-outcomes also anchor the model independently. Randomized comparison is not yet
-implemented; capacity and sequence-exhaustion boundary coverage remains in the
-engine tests rather than these small reference scenarios.
+outcomes also anchor the model independently. The `randomized_differential` CTest
+runs 5,000 commands for each of eight fixed seeds with the same per-command
+checks. A bounded ID pool encourages reuse and duplicates; live-order targeting
+exercises cancellation and replacement, including unchanged/reduced quantities.
+Alternating passive and crossing phases build FIFO queues and sweep liquidity.
+Invalid fields and numeric extremes are mixed into the streams. The generator
+uses `std::mt19937_64` with explicit modulo mapping for repeatability across
+standard libraries; it is a correctness workload, not a market model.
+
+Failures report the seed and shortest checked failing prefix as C++ command
+initializers (including invalid enum values), with a single-seed rerun command.
+Every shorter prefix has passed; no claim of subsequence minimization is made.
+Capacity and sequence-exhaustion boundary coverage remains in the dedicated
+engine tests rather than these small reference workloads.
 
 ## Worked examples (specification, not executable replay syntax)
 

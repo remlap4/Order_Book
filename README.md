@@ -49,7 +49,10 @@ and verify empty input, malformed input, missing files, and usage errors.
 A test-only reference model uses an arrival-ordered vector and full scans, with
 independent validation and matching. Hand-written scenarios compare exact events,
 per-order quantities and FIFO state, depth, best prices, and live counts after
-each command. Randomized differential testing is not yet implemented.
+each command. Seeded differential tests check another 40,000 commands across
+eight fixed seeds, including invalid fields, duplicates, ID reuse, cancellation,
+replacement, and alternating passive/crossing phases. Every command checks
+exact events, canonical state, queries, and storage invariants.
 Benchmarking is not yet implemented.
 No performance results are claimed yet.
 
@@ -88,3 +91,20 @@ The sample shows FIFO partial fills, replacement priority loss, and continued
 processing after a rejection. Its final book has four live orders: bids at 99
 (quantity 2) and 98 (quantity 6), asks at 100 (quantity 1) and 102 (quantity 4).
 See the [replay format](docs/replay-format.md) for output fields and error behavior.
+
+## Reproduce differential tests
+
+CTest includes `randomized_differential` (eight seeds, 5,000 commands each).
+Run a single unsigned decimal seed directly with either build:
+
+```sh
+./build/local-llvm/order_book_reference_tests --randomized 42
+./build/local-llvm-sanitize/order_book_reference_tests --randomized 42
+```
+
+A failure prints the seed, command index, failed check, and the input prefix
+ending at the first failing command. The prefix uses C++ `Command` initializers
+that can be passed to the test's `scenario()` helper, preserving invalid side
+values that the text replay parser cannot represent. It is the shortest failing
+prefix of that generated stream, not a minimized subsequence. Sanitizer process
+termination may prevent these exception-based diagnostics from being printed.
