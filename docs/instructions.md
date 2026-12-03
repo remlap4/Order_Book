@@ -37,11 +37,14 @@ ctest --test-dir build/sanitize --output-on-failure
 There are no external C++ dependencies. The library target is `order_book`, the
 demo is `order_book_demo`; test executables are `order_book_tests` (field contract)
 `order_book_storage_tests` (book behavior and storage), and
-`order_book_replay_tests` (text parsing and error boundaries).
+`order_book_replay_tests` (text parsing and error boundaries), plus
+`order_book_reference_tests` (hand-written and seeded differential comparisons).
 The `order_book_replay` library provides the [streaming parser](replay-format.md)
 separately from the matching core. The `replay_cli` CTest case checks the actual
 executable against `data/replay.expected.txt`, including repeated and stdin runs
 and terminal error handling. All tests run through the same CTest commands.
+The full suite has seven CTest cases: `contract`, `book_storage`, `replay_parser`,
+`replay_cli`, `reference_model`, `randomized_differential`, and `demo_smoke`.
 The benchmark harness is not yet implemented; no latency results are available.
 
 ## Repository-local compiler and editor setup

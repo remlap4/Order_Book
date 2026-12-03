@@ -71,6 +71,12 @@ each order has exactly one matching ID handle. This explicit diagnostic scan
 stays outside the normal matching path. See the contract for complexity and
 failure behavior.
 
+Replacement sets a new remaining quantity and always loses FIFO priority,
+even when fields are unchanged. Rejected commands preserve the book but consume
+an event sequence number. IDs are unique across both sides only while live and
+can be reused after removal. See [edge semantics](docs/contract.md#edge-semantics)
+for partial fills, zero-size replacement, and identity rules.
+
 ## Documentation
 
 - [Build and run instructions](docs/instructions.md)

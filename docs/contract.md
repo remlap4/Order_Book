@@ -1,6 +1,6 @@
 # Engine contract
 
-This document specifies the target behavior. Limit adds with symmetric matching,
+This document specifies the implemented behavior. Limit adds with symmetric matching,
 partial fills, field/duplicate/capacity rejection, event sequencing, and read-only
 queries, cancellation, and replacement are implemented. Replacement tests cover
 unchanged/size-reduced priority reset, price changes, immediate matching, and
@@ -32,6 +32,24 @@ All orders are single-instrument GTC limits. `Add{id, side, price, quantity}`,
 Replace supplies a new remaining quantity, keeps side and ID, and always resets
 FIFO priority. It may immediately trade. Cancel removes the entire remainder.
 IDs may be reused after an order leaves the book.
+
+## Edge semantics
+
+| Situation | Result |
+| --- | --- |
+| Incoming limit equals the opposite best price | Matches; an equal-price bid and ask cannot remain resting together. |
+| Maker is partially filled | Its remaining quantity stays at the same FIFO position. |
+| Replace after a partial fill | Quantity is the new remainder, not a delta or a new lifetime total. For example, replacing a remainder of 2 with 3 makes 3 available to match or rest. |
+| Replace with identical fields or a smaller size | Still loses priority; it rejoins behind surviving orders at that price. |
+| Replace with zero quantity | Rejected as `invalid_quantity`; use cancel to remove the order. |
+| Reuse a live ID on the other side | Rejected as `duplicate_id`; uniqueness spans both sides. |
+| Reuse an ID after cancellation or full execution | Allowed, including an incoming order that fully executed without resting. No historical ID registry exists. |
+| Cancel or replace a fully filled order | Rejected as `unknown_id`, unless that ID has since been reused for a live order. |
+| Multiple invalid fields | The validation precedence below selects one rejection; no matching occurs. |
+
+Order IDs do not identify participants. There are no accounts or self-trade
+prevention rules. Replacement priority is a simulator policy, not a claim about
+all venues' amendment rules.
 
 | Value | Accepted range |
 | --- | --- |
@@ -202,4 +220,7 @@ Cancel{21}           -> 6 R{cancel, 21, unknown_id}
 Final: both sides empty.
 ```
 
-These examples become engine tests as the corresponding operations are implemented.
+The reference tests anchor the first two examples to literal event and state
+expectations. Engine and reference scenarios also cover crossing replacement
+and repeated cancellation. The executable replay sample and its exact expected
+output are linked in the [replay format](replay-format.md#cli-and-output).
