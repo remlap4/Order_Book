@@ -53,7 +53,9 @@ each command. Seeded differential tests check another 40,000 commands across
 eight fixed seeds, including invalid fields, duplicates, ID reuse, cancellation,
 replacement, and alternating passive/crossing phases. Every command checks
 exact events, canonical state, queries, and storage invariants.
-Benchmarking is not yet implemented.
+Deterministic benchmark workloads and initial-book setup are implemented, with
+expected-outcome reports at 1,000 and 10,000 live orders. The timing harness is
+not yet implemented.
 No performance results are claimed yet.
 
 ## Design
@@ -81,6 +83,7 @@ for partial fills, zero-size replacement, and identity rules.
 
 - [Build and run instructions](docs/instructions.md)
 - [Engine contract](docs/contract.md)
+- [Benchmark workload definitions and report command](docs/benchmark-workloads.md)
 - [Text command format and parser API](docs/replay-format.md)
 
 ## Replay a sample

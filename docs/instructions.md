@@ -43,8 +43,11 @@ The `order_book_replay` library provides the [streaming parser](replay-format.md
 separately from the matching core. The `replay_cli` CTest case checks the actual
 executable against `data/replay.expected.txt`, including repeated and stdin runs
 and terminal error handling. All tests run through the same CTest commands.
-The full suite has seven CTest cases: `contract`, `book_storage`, `replay_parser`,
-`replay_cli`, `reference_model`, `randomized_differential`, and `demo_smoke`.
+The `order_book_workload_tests` executable verifies deterministic benchmark
+construction and expected outcomes; `order_book_workload_report` prints the
+[workload metadata](benchmark-workloads.md).
+The full suite has eight CTest cases: `contract`, `book_storage`, `replay_parser`,
+`replay_cli`, `reference_model`, `randomized_differential`, `benchmark_workloads`, and `demo_smoke`.
 The benchmark harness is not yet implemented; no latency results are available.
 
 ## Repository-local compiler and editor setup

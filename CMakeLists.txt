@@ -42,7 +42,20 @@ add_executable(order_book_replay_cli apps/replay.cpp)
 target_link_libraries(order_book_replay_cli PRIVATE order_book_replay)
 set_target_properties(order_book_replay_cli PROPERTIES CXX_EXTENSIONS OFF)
 
+# Workload construction stays separate from both the engine and future timing code.
+add_library(order_book_workloads STATIC benchmarks/workloads.cpp)
+target_include_directories(order_book_workloads PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
+target_link_libraries(order_book_workloads PUBLIC order_book)
+set_target_properties(order_book_workloads PROPERTIES CXX_EXTENSIONS OFF)
+add_executable(order_book_workload_report benchmarks/workload_report.cpp)
+target_link_libraries(order_book_workload_report PRIVATE order_book_workloads)
+set_target_properties(order_book_workload_report PROPERTIES CXX_EXTENSIONS OFF)
+
 if(BUILD_TESTING)
+    add_executable(order_book_workload_tests tests/workload_tests.cpp)
+    target_link_libraries(order_book_workload_tests PRIVATE order_book_workloads)
+    set_target_properties(order_book_workload_tests PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME benchmark_workloads COMMAND order_book_workload_tests)
     add_test(NAME replay_cli COMMAND ${CMAKE_COMMAND}
         -DCLI=$<TARGET_FILE:order_book_replay_cli>
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
