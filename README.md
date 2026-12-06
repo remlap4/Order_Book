@@ -54,8 +54,9 @@ eight fixed seeds, including invalid fields, duplicates, ID reuse, cancellation,
 replacement, and alternating passive/crossing phases. Every command checks
 exact events, canonical state, queries, and storage invariants.
 Deterministic benchmark workloads and initial-book setup are implemented, with
-expected-outcome reports at 1,000 and 10,000 live orders. The timing harness is
-not yet implemented.
+expected-outcome reports at 1,000 and 10,000 live orders. The timing harness
+provides warmup, repeated fresh-book throughput runs, separate per-command
+latency sampling, checked outcomes, clock overhead, and nearest-rank quantiles.
 No performance results are claimed yet.
 
 ## Design
@@ -83,7 +84,7 @@ for partial fills, zero-size replacement, and identity rules.
 
 - [Build and run instructions](docs/instructions.md)
 - [Engine contract](docs/contract.md)
-- [Benchmark workload definitions and report command](docs/benchmark-workloads.md)
+- [Benchmark workloads, timing methodology, and commands](docs/benchmark-workloads.md)
 - [Text command format and parser API](docs/replay-format.md)
 
 ## Replay a sample

@@ -42,7 +42,7 @@ add_executable(order_book_replay_cli apps/replay.cpp)
 target_link_libraries(order_book_replay_cli PRIVATE order_book_replay)
 set_target_properties(order_book_replay_cli PROPERTIES CXX_EXTENSIONS OFF)
 
-# Workload construction stays separate from both the engine and future timing code.
+# Workload construction stays separate from both the engine and timing code.
 add_library(order_book_workloads STATIC benchmarks/workloads.cpp)
 target_include_directories(order_book_workloads PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks")
 target_link_libraries(order_book_workloads PUBLIC order_book)
@@ -51,7 +51,25 @@ add_executable(order_book_workload_report benchmarks/workload_report.cpp)
 target_link_libraries(order_book_workload_report PRIVATE order_book_workloads)
 set_target_properties(order_book_workload_report PROPERTIES CXX_EXTENSIONS OFF)
 
+add_library(order_book_benchmark_harness STATIC benchmarks/harness.cpp)
+target_link_libraries(order_book_benchmark_harness PUBLIC order_book_workloads)
+set_target_properties(order_book_benchmark_harness PROPERTIES CXX_EXTENSIONS OFF)
+add_executable(order_book_benchmark benchmarks/benchmark.cpp)
+target_link_libraries(order_book_benchmark PRIVATE order_book_benchmark_harness)
+target_compile_definitions(order_book_benchmark PRIVATE
+    ORDER_BOOK_BENCHMARK_RELEASE=$<IF:$<CONFIG:Release>,1,0>
+    ORDER_BOOK_BENCHMARK_SANITIZERS=$<BOOL:${ORDER_BOOK_SANITIZERS}>)
+set_target_properties(order_book_benchmark PROPERTIES CXX_EXTENSIONS OFF)
+
 if(BUILD_TESTING)
+    add_executable(order_book_benchmark_tests tests/benchmark_tests.cpp)
+    target_link_libraries(order_book_benchmark_tests PRIVATE order_book_benchmark_harness)
+    set_target_properties(order_book_benchmark_tests PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME benchmark_harness COMMAND order_book_benchmark_tests)
+    add_test(NAME benchmark_cli COMMAND order_book_benchmark 20 42 5)
+    set_tests_properties(benchmark_cli PROPERTIES PASS_REGULAR_EXPRESSION "pooled operation=all")
+    add_test(NAME benchmark_cli_invalid COMMAND order_book_benchmark 20 42 4)
+    set_tests_properties(benchmark_cli_invalid PROPERTIES WILL_FAIL TRUE)
     add_executable(order_book_workload_tests tests/workload_tests.cpp)
     target_link_libraries(order_book_workload_tests PRIVATE order_book_workloads)
     set_target_properties(order_book_workload_tests PROPERTIES CXX_EXTENSIONS OFF)

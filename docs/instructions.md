@@ -46,9 +46,12 @@ and terminal error handling. All tests run through the same CTest commands.
 The `order_book_workload_tests` executable verifies deterministic benchmark
 construction and expected outcomes; `order_book_workload_report` prints the
 [workload metadata](benchmark-workloads.md).
-The full suite has eight CTest cases: `contract`, `book_storage`, `replay_parser`,
-`replay_cli`, `reference_model`, `randomized_differential`, `benchmark_workloads`, and `demo_smoke`.
-The benchmark harness is not yet implemented; no latency results are available.
+The full suite has eleven CTest cases: `contract`, `book_storage`, `replay_parser`,
+`replay_cli`, `reference_model`, `randomized_differential`, `benchmark_workloads`, `benchmark_harness`, `benchmark_cli`,
+`benchmark_cli_invalid`, and `demo_smoke`.
+The `order_book_benchmark` executable measures throughput and latency; see
+[benchmark methodology and Release commands](benchmark-workloads.md#timing-harness).
+Debug/sanitizer runs verify the harness only; no baseline results are published yet.
 
 ## Repository-local compiler and editor setup
 

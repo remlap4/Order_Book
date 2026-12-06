@@ -12,7 +12,7 @@ results yet. The reusable `benchmark::generate(kind, initial_size, seed)` API
 returns owned setup and workload command vectors, ready for separate setup and
 execution. Setup must run once on a fresh book before each workload execution;
 its events are not included in reported workload counts. Generation, setup,
-reporting, and correctness scans belong outside future timed regions.
+reporting, and correctness scans belong outside timed regions.
 
 ## Construction and expected outcomes
 
@@ -74,5 +74,67 @@ These controlled workloads isolate common paths, including successful
 cancellation, replacement priority reset, full matching and replenishment.
 They do not model realistic arrival distributions, partial executions, rejected
 traffic, or crossing replacements; those semantics have separate correctness
-tests. Warmup, throughput and latency measurement, repetitions, timer overhead,
-quantiles, and environment-tagged results are not implemented yet.
+tests. Environment-tagged baseline results have not yet been captured.
+
+
+## Timing harness
+
+Build an optimized executable without sanitizers (local LLVM installation as
+specified in the [build instructions](instructions.md)):
+
+```sh
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DORDER_BOOK_SANITIZERS=OFF -DCMAKE_TOOLCHAIN_FILE=cmake/macos-local-llvm.cmake
+cmake --build build/release --parallel
+./build/release/order_book_benchmark
+./build/release/order_book_benchmark 1000 42 5
+```
+
+With no arguments, all six workloads run at both 1,000 and 10,000 initial orders,
+seed 42, five measured repetitions per mode. Optional positional arguments select
+initial size, unsigned 64-bit seed, and repetitions (5–100). Size must be a
+multiple of 20 in [20,10000]. Each workload is generated once. One full warmup
+per mode precedes measurements. Every warmup and measured pass constructs a
+fresh book and replays identical setup outside timing, resetting sequence and
+FIFO state. Modes alternate throughput then latency in each repetition.
+
+Throughput uses one `steady_clock` pair around the entire command stream. It
+includes engine dispatch, allocation/emission of owned events, all-field event
+digest/counters, live-count queries, and event-vector destruction. It excludes
+book construction/setup/destruction, generation, parsing, formatting, I/O, and
+invariant scans. Thus this is throughput with a synchronous checking consumer;
+consumer cost is not subtracted or described as engine-only throughput.
+
+Latency uses a separate pass with a clock pair around each `process()` call.
+Every command is sampled, including replenishment. Event allocation/emission is
+included; digest/counters, sample storage, live queries and event destruction
+occur after the ending timestamp. Sample vectors reserve space before execution.
+These activities can still affect the next command's cache/allocator state.
+Latency is grouped by add/cancel/replace (output operation 0/1/2); aggressive
+and sweep add samples include passive replenishment as well as takers. Pooled
+all-operation samples reflect the command mix, not fills as separate operations.
+
+The header reports Release and sanitizer build flags. A 10,000-sample empty
+clock-pair distribution reports observed timing overhead in ns. It is not
+subtracted: timer resolution, scheduling, instrumentation and consumer work make
+subtraction misleading. Zero elapsed latency samples are retained. Nanosecond
+units do not imply nanosecond precision. Debug/sanitizer output is suitable for
+functional verification only, and no hard real-time guarantees are implied.
+
+Each workload reports seed, size, initial levels, mix, command-vector payload
+bytes (excluding vector overhead), and repetition counts. Each run reports elapsed
+ns, commands/s, acceptance/rejection/events/fills, traded quantity, actual
+minimum/maximum/final occupancy and an event/state checksum. Checks compare
+outcomes with construction expectations and checksums across modes/repetitions;
+setup and final invariants are checked outside timing. Failures exit nonzero.
+These checks complement the independent workload/reference tests; a checksum
+alone is not proof of correct matching. Allocation failures propagate to a
+nonzero exit. Output errors also cause failure.
+
+Distributions report sample count, min, p50, p95, p99 and max. Quantiles use
+nearest rank: sort N observations and select index ceil(q*N)-1, without
+interpolation. Throughput variation is the distribution of per-run commands/s.
+Latency distributions are printed per operation per run and pooled across all
+measured runs, with a pooled all-operation summary. Warmup samples are excluded.
+No latency threshold is asserted in tests: host noise is not a correctness defect.
+For performance comparisons retain every repetition and record revision, compiler,
+flags, OS, hardware, power mode, and background activity alongside the output.
