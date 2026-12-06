@@ -57,7 +57,8 @@ Deterministic benchmark workloads and initial-book setup are implemented, with
 expected-outcome reports at 1,000 and 10,000 live orders. The timing harness
 provides warmup, repeated fresh-book throughput runs, separate per-command
 latency sampling, checked outcomes, clock overhead, and nearest-rank quantiles.
-No performance results are claimed yet.
+Release baseline results at both sizes, with all repetitions and host limitations,
+are recorded in the [baseline capture](results/baseline-2026-12-06.md).
 
 ## Design
 

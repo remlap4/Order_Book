@@ -7,8 +7,8 @@ for six synthetic workloads at 1,000 and 10,000 initial live orders, seed 42:
 ./build/local-llvm/order_book_workload_report
 ```
 
-This executable does not time operations. There are no measured performance
-results yet. The reusable `benchmark::generate(kind, initial_size, seed)` API
+This executable does not time operations. Release measurements are available in
+the [baseline capture](../results/baseline-2026-12-06.md). The reusable `benchmark::generate(kind, initial_size, seed)` API
 returns owned setup and workload command vectors, ready for separate setup and
 execution. Setup must run once on a fresh book before each workload execution;
 its events are not included in reported workload counts. Generation, setup,
@@ -74,7 +74,7 @@ These controlled workloads isolate common paths, including successful
 cancellation, replacement priority reset, full matching and replenishment.
 They do not model realistic arrival distributions, partial executions, rejected
 traffic, or crossing replacements; those semantics have separate correctness
-tests. Environment-tagged baseline results have not yet been captured.
+tests. The baseline capture records the environment and observed variation.
 
 
 ## Timing harness
