@@ -61,7 +61,13 @@ target_compile_definitions(order_book_benchmark PRIVATE
     ORDER_BOOK_BENCHMARK_SANITIZERS=$<BOOL:${ORDER_BOOK_SANITIZERS}>)
 set_target_properties(order_book_benchmark PROPERTIES CXX_EXTENSIONS OFF)
 
+# Allocation instrumentation is isolated from the engine and timing executable.
+add_executable(order_book_allocation_profile benchmarks/allocation_profile.cpp)
+target_link_libraries(order_book_allocation_profile PRIVATE order_book_workloads)
+set_target_properties(order_book_allocation_profile PROPERTIES CXX_EXTENSIONS OFF)
+
 if(BUILD_TESTING)
+    add_test(NAME allocation_profile COMMAND order_book_allocation_profile)
     add_executable(order_book_benchmark_tests tests/benchmark_tests.cpp)
     target_link_libraries(order_book_benchmark_tests PRIVATE order_book_benchmark_harness)
     set_target_properties(order_book_benchmark_tests PROPERTIES CXX_EXTENSIONS OFF)

@@ -59,6 +59,8 @@ provides warmup, repeated fresh-book throughput runs, separate per-command
 latency sampling, checked outcomes, clock overhead, and nearest-rank quantiles.
 Release baseline results at both sizes, with all repetitions and host limitations,
 are recorded in the [baseline capture](results/baseline-2026-12-06.md).
+An [allocation profile](docs/allocation-profile.md) records replacement storage
+churn and a preselected optimization hypothesis; no speedup is claimed yet.
 
 ## Design
 
