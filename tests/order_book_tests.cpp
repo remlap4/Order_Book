@@ -220,6 +220,36 @@ void replacement() {
             check_trade(fills[2], 6, 90, 20, 100, size);
             require(book.live_order_count() == 0, "replace full cleanup");
         }
+        // Exercise every splice position and quantity direction, then consume
+        // the queue to verify priority and the index handles used by cleanup.
+        for (const OrderId count : {1ULL, 3ULL}) {
+            for (OrderId target = 1; target <= count; ++target) {
+                for (const Quantity size : {Quantity{2}, Quantity{5}, max_quantity}) {
+                    OrderBook book;
+                    for (OrderId id = 1; id <= count; ++id) {
+                        accepted(book, {id, side, 100, 5}, id);
+                    }
+                    const auto events = checked_process(book, Replace{target, 100, size});
+                    require(events.size() == 1, "same-price replace event count");
+                    check_ack(events[0], count + 1, target);
+                    check_level((side == Side::buy ? book.best_bid() : book.best_ask()).value(),
+                                100, (count - 1) * 5 + size, static_cast<std::size_t>(count));
+                    // Fill separately to keep each submitted quantity in bounds.
+                    Sequence sequence = count + 2;
+                    for (OrderId id = 1; id <= count; ++id) {
+                        if (id == target) continue;
+                        const auto fills = checked_process(book, Add{10, opposite, 100, 5});
+                        require(fills.size() == 2, "surviving FIFO fill count");
+                        check_trade(fills[1], sequence + 1, id, 10, 100, 5);
+                        sequence += 2;
+                    }
+                    const auto fills = checked_process(book, Add{10, opposite, 100, size});
+                    require(fills.size() == 2, "replacement tail fill count");
+                    check_trade(fills[1], sequence + 1, target, 10, 100, size);
+                    require(book.live_order_count() == 0, "same-price replacement cleanup");
+                }
+            }
+        }
         // A price change joins an existing queue and removes the old sole level.
         {
             OrderBook book;

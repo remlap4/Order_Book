@@ -76,8 +76,23 @@ std::vector<Event> OrderBook::process(const Command& command) {
     // remain terminal for this book as documented; no rollback is promised.
     std::vector<Event> events{{impl_->next_sequence, Accepted{kind, add->id}}};
     ++impl_->next_sequence;
+    if (replacement && original->second.price == add->price) {
+        // A resting book is uncrossed, so retaining the price cannot trade.
+        // Splice resets priority without invalidating the index's borrowed
+        // iterator or allocating storage (including singleton/tail cases).
+        const auto& handle = original->second;
+        auto& levels = handle.side == Side::buy ? storage.bids : storage.asks;
+        auto& level = levels.find(handle.price)->second;
+        // Subtract first to avoid unsigned underflow on quantity reductions;
+        // validated count/quantity bounds keep the resulting total <= 10^18.
+        level.total_quantity -= handle.order->quantity;
+        level.total_quantity += add->quantity;
+        handle.order->quantity = add->quantity;
+        level.orders.splice(level.orders.end(), level.orders, handle.order);
+        return events;
+    }
     // All recoverable checks and acknowledgement allocation precede removal.
-    // Unconditional unlink/reinsert resets priority even for unchanged fields.
+    // Price changes unlink before matching and append any residual at the tail.
     // Count and quantity bounds still cap aggregates at 10^18 after replacement.
     if (replacement) storage.erase(original);
 

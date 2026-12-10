@@ -19,8 +19,12 @@ amortized O(1) iterator-based level erasure, plus insertion for any remainder.
 Cancellation uses expected O(1) ID lookup, O(log P) price-level lookup, and
 O(1) FIFO unlink, followed by amortized O(1) empty-level erasure. It removes
 only the current remaining quantity and preserves all surviving FIFO positions.
-Replacement adds cancellation cost to the matching/insertion path, always
-unlinking the original before matching and appending any residual.
+Same-price replacement uses expected O(1) ID lookup, O(log P) level lookup,
+and O(1) FIFO splice to the tail. It retains the list node and ID entry, updates
+the aggregate, and cannot cross an uncrossed resting book. Price-changing
+replacement adds cancellation cost to the matching/insertion path, unlinking
+the original before matching and appending any residual. Both paths allocate
+the acknowledgement before mutation and unconditionally reset FIFO priority.
 Aggregate quantity cannot exceed 10^18 under the enforced count/quantity limits.
 Internal storage tests inspect list handles; execution tests verify FIFO through
 emitted trades, including a partially filled maker retaining its position.

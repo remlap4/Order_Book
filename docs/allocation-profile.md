@@ -70,8 +70,8 @@ Hypothesis: avoiding two allocation/deallocation pairs and repeated index work
 will improve median throughput by at least 10% on **replace, 10,000 initial
 orders, seed 42**, measured by the unchanged `order_book_benchmark` throughput
 mode. Expected allocation diagnostic outcome on this workload is one allocation
-per command instead of three. Neither the optimization nor its speedup has been
-implemented or measured here.
+per command instead of three. The candidate now implements this storage reuse path; throughput and latency
+improvements remain unmeasured.
 
 Compare uninstrumented baseline and candidate Release executables with identical
 compiler, flags, workloads, power mode and background conditions. Use one warmup
@@ -104,3 +104,21 @@ diagnostic, with no compiler warnings or ASan/UBSan findings. SHA-256 identities
 
 - Raw result: `ca31c49a0a191c0d1c59cca2e17fa4baefd323661957ffa21b9a52d23360d8d0`
 - Release diagnostic: `d77f34a7784d10bfe1ebf93d3b4946d8214f14ae251f6b6a5174206a2651f438`
+
+## Candidate implementation and comparison identity
+
+The candidate reuses the existing FIFO node and ID entry for validated same-price
+replacements, after acknowledgement allocation. Quantity changes update the
+aggregate before a same-list splice to the tail. Singleton and already-tail
+orders are valid splice cases; price changes retain the original matching path.
+Tests cover both sides, every queue position, unchanged/decreased/increased
+quantity up to the per-order maximum, event sequencing and subsequent cleanup.
+The existing rejection, capacity, differential and sanitizer suites also apply.
+
+The unoptimized source is preserved at revision
+`224203a4100f38b666180ff97ab6c7095d77dc8b`. Use that revision in a separate source
+and build directory for a fresh baseline comparison; do not rely on a previously
+built executable whose sources may have changed. Workloads, timing harness and
+compiler settings are unchanged. Historical result files remain untouched.
+The preselected metric and paired measurement procedure above still apply;
+allocation reduction alone is not a throughput or latency result.
