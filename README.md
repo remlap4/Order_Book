@@ -60,7 +60,10 @@ latency sampling, checked outcomes, clock overhead, and nearest-rank quantiles.
 Release baseline results at both sizes, with all repetitions and host limitations,
 are recorded in the [baseline capture](results/baseline-2026-12-06.md).
 An [allocation profile](docs/allocation-profile.md) records replacement storage
-churn and a preselected optimization hypothesis; no speedup is claimed yet.
+churn and a preselected optimization hypothesis. The [paired comparison](results/comparison-2026-12-11.md)
+supports retaining same-price storage reuse: replacement throughput at 10,000
+orders improved 180.6–194.6% across four pairs, with noise and regressions on
+other workloads disclosed. These are synthetic desktop measurements.
 
 ## Design
 

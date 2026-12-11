@@ -70,8 +70,8 @@ Hypothesis: avoiding two allocation/deallocation pairs and repeated index work
 will improve median throughput by at least 10% on **replace, 10,000 initial
 orders, seed 42**, measured by the unchanged `order_book_benchmark` throughput
 mode. Expected allocation diagnostic outcome on this workload is one allocation
-per command instead of three. The candidate now implements this storage reuse path; throughput and latency
-improvements remain unmeasured.
+per command instead of three. The candidate now implements this storage reuse path; the [paired comparison](../results/comparison-2026-12-11.md) now records
+throughput, latency, regressions and the decision to retain it.
 
 Compare uninstrumented baseline and candidate Release executables with identical
 compiler, flags, workloads, power mode and background conditions. Use one warmup
