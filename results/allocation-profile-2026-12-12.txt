@@ -1,0 +1,12 @@
+workload=passive initial_live=1000 seed=42 commands=1000 allocations=3001 requested_bytes=153624 deallocations=1001 fills=0 final_live=2000
+workload=cancel initial_live=1000 seed=42 commands=1000 allocations=1000 requested_bytes=48000 deallocations=3020 fills=0 final_live=0
+workload=replace initial_live=1000 seed=42 commands=1000 allocations=1000 requested_bytes=48000 deallocations=1000 fills=0 final_live=1000
+workload=aggressive initial_live=1000 seed=42 commands=2000 allocations=6000 requested_bytes=344000 deallocations=6000 fills=1000 final_live=1000
+workload=sweep initial_live=1000 seed=42 commands=4000 allocations=15000 requested_bytes=936000 deallocations=15000 fills=3000 final_live=1000
+workload=mixed initial_live=1000 seed=42 commands=6000 allocations=15500 requested_bytes=864000 deallocations=15500 fills=2000 final_live=1000
+workload=passive initial_live=10000 seed=42 commands=10000 allocations=30001 requested_bytes=1485736 deallocations=10001 fills=0 final_live=20000
+workload=cancel initial_live=10000 seed=42 commands=10000 allocations=10000 requested_bytes=480000 deallocations=30020 fills=0 final_live=0
+workload=replace initial_live=10000 seed=42 commands=10000 allocations=10000 requested_bytes=480000 deallocations=10000 fills=0 final_live=10000
+workload=aggressive initial_live=10000 seed=42 commands=20000 allocations=60000 requested_bytes=3440000 deallocations=60000 fills=10000 final_live=10000
+workload=sweep initial_live=10000 seed=42 commands=40000 allocations=150000 requested_bytes=9360000 deallocations=150000 fills=30000 final_live=10000
+workload=mixed initial_live=10000 seed=42 commands=60000 allocations=155000 requested_bytes=8640000 deallocations=155000 fills=20000 final_live=10000

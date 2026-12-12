@@ -5,7 +5,7 @@ predictable behavior, and measurable performance.
 
 The project explores the core mechanics of exchange-style order matching:
 price-time priority, order lifecycle management, and efficient in-memory
-storage. Performance improvements will be evaluated against a tested baseline
+storage. Storage reuse was evaluated against a tested baseline
 using reproducible workloads.
 
 ## Scope
@@ -91,6 +91,7 @@ for partial fills, zero-size replacement, and identity rules.
 
 - [Build and run instructions](docs/instructions.md)
 - [Engine contract](docs/contract.md)
+- [Performance report and allocation tradeoffs](docs/performance.md)
 - [Benchmark workloads, timing methodology, and commands](docs/benchmark-workloads.md)
 - [Text command format and parser API](docs/replay-format.md)
 
